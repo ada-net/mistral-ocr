@@ -1,0 +1,16 @@
+# Geheimer API-Key
+.env
+
+# Dokumente können privat sein: nur die leeren Ordner versionieren
+input/*
+!input/.gitkeep
+output/*
+!output/.gitkeep
+
+# Automatisch erzeugte Dateien
+.DS_Store
+__pycache__/
+.claude/
+
+# Private Notizen (enthalten Namen und lokale Pfade)
+Projektdokumentation.md
