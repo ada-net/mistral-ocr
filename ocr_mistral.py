@@ -1,10 +1,10 @@
-"""Mistral OCR testen.
+"""Convert PDFs and images to Markdown with Mistral OCR.
 
-Aufruf:  python3 ocr_mistral.py <datei.pdf|datei.png|datei.jpg>
-Die Datei liegt im Ordner input/, es reicht der Dateiname ohne Ordner.
-Ergebnis: output/<dateiname>-DONE.md
-Der API-Key wird aus der Datei .env (neben diesem Skript) gelesen:
-    MISTRAL_API_KEY=dein-key
+Usage:   python3 ocr_mistral.py <file.pdf|file.png|file.jpg>
+Put the file into the input/ folder; the file name alone is enough.
+Result:  output/<filename>-DONE.md
+The API key is read from the .env file next to this script:
+    MISTRAL_API_KEY=your-key
 """
 
 import base64
@@ -16,84 +16,84 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-MODELL = "mistral-ocr-latest"
+MODEL = "mistral-ocr-latest"
 API_URL = "https://api.mistral.ai/v1/ocr"
 
-PROJEKT = Path(__file__).resolve().parent
-INPUT = PROJEKT / "input"
-OUTPUT = PROJEKT / "output"
+PROJECT = Path(__file__).resolve().parent
+INPUT = PROJECT / "input"
+OUTPUT = PROJECT / "output"
 
 
-def lade_api_key() -> str:
-    # 1. Versuch: Key direkt im Terminal mitgegeben (ganz ohne .env-Datei)
+def load_api_key() -> str:
+    # 1st attempt: key passed directly in the terminal (no .env file needed)
     if os.environ.get("MISTRAL_API_KEY"):
         return os.environ["MISTRAL_API_KEY"].strip()
 
-    # 2. Versuch: .env-Datei neben dem Skript
-    env_datei = PROJEKT / ".env"
-    if not env_datei.exists():
-        sys.exit(f"Keine .env gefunden. Gesucht wurde hier: {env_datei}")
+    # 2nd attempt: .env file next to the script
+    env_file = PROJECT / ".env"
+    if not env_file.exists():
+        sys.exit(f"No .env file found. Looked here: {env_file}")
     try:
-        inhalt = env_datei.read_text(encoding="utf-8-sig")
-    except (PermissionError, OSError) as fehler:
-        sys.exit(f"Die .env ist da, kann aber nicht gelesen werden: {fehler}")
-    for zeile in inhalt.splitlines():
-        zeile = zeile.strip().removeprefix("export ").strip()
-        if zeile.startswith("MISTRAL_API_KEY"):
-            return zeile.split("=", 1)[1].strip().strip('"').strip("'")
+        content = env_file.read_text(encoding="utf-8-sig")
+    except (PermissionError, OSError) as error:
+        sys.exit(f"The .env file exists but cannot be read: {error}")
+    for line in content.splitlines():
+        line = line.strip().removeprefix("export ").strip()
+        if line.startswith("MISTRAL_API_KEY"):
+            return line.split("=", 1)[1].strip().strip('"').strip("'")
     sys.exit(
-        "Die .env wurde gefunden, enthält aber keine Zeile 'MISTRAL_API_KEY=...'.\n"
-        f"Die Datei beginnt mit: {inhalt[:6]!r}  (steht da rtf, ist es eine TextEdit-RTF-Datei)"
+        "The .env file was found but has no line 'MISTRAL_API_KEY=...'.\n"
+        f"The file starts with: {content[:6]!r}  (if it says rtf, TextEdit saved it as RTF)"
     )
 
 
 def main() -> None:
     if len(sys.argv) != 2:
-        sys.exit("Aufruf: python3 ocr_mistral.py <datei>")
+        sys.exit("Usage: python3 ocr_mistral.py <file>")
 
-    # Zuerst im Ordner input/ suchen, sonst als normalen Dateipfad verstehen
-    datei = INPUT / sys.argv[1]
-    if not datei.is_file():
-        datei = Path(sys.argv[1])
-    if not datei.is_file():
-        sys.exit(f"Datei nicht gefunden: {sys.argv[1]}  (gesucht auch in {INPUT})")
+    # Look in input/ first, otherwise treat the argument as a regular path
+    file = INPUT / sys.argv[1]
+    if not file.is_file():
+        file = Path(sys.argv[1])
+    if not file.is_file():
+        sys.exit(f"File not found: {sys.argv[1]}  (also looked in {INPUT})")
 
-    mime = mimetypes.guess_type(datei.name)[0] or "application/octet-stream"
-    daten = base64.b64encode(datei.read_bytes()).decode("ascii")
-    data_url = f"data:{mime};base64,{daten}"
+    mime = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
+    data = base64.b64encode(file.read_bytes()).decode("ascii")
+    data_url = f"data:{mime};base64,{data}"
 
-    # PDFs werden als "document_url" geschickt, Bilder als "image_url"
+    # PDFs are sent as "document_url", images as "image_url"
     if mime == "application/pdf":
-        dokument = {"type": "document_url", "document_url": data_url}
+        document = {"type": "document_url", "document_url": data_url}
     else:
-        dokument = {"type": "image_url", "image_url": data_url}
+        document = {"type": "image_url", "image_url": data_url}
 
-    anfrage = urllib.request.Request(
+    request = urllib.request.Request(
         API_URL,
-        data=json.dumps({"model": MODELL, "document": dokument}).encode("utf-8"),
+        data=json.dumps({"model": MODEL, "document": document}).encode("utf-8"),
         headers={
-            "Authorization": f"Bearer {lade_api_key()}",
+            "Authorization": f"Bearer {load_api_key()}",
             "Content-Type": "application/json",
         },
         method="POST",
     )
 
-    print(f"Schicke {datei.name} an {MODELL} ...")
+    print(f"Sending {file.name} to {MODEL} ...")
     try:
-        with urllib.request.urlopen(anfrage, timeout=180) as antwort:
-            ergebnis = json.loads(antwort.read())
-    except urllib.error.HTTPError as fehler:
-        sys.exit(f"Fehler {fehler.code}: {fehler.read().decode('utf-8', 'replace')}")
+        with urllib.request.urlopen(request, timeout=180) as response:
+            result = json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        sys.exit(f"Error {error.code}: {error.read().decode('utf-8', 'replace')}")
 
-    seiten = ergebnis.get("pages", [])
-    text = "\n\n---\n\n".join(seite.get("markdown", "") for seite in seiten)
+    pages = result.get("pages", [])
+    text = "\n\n---\n\n".join(page.get("markdown", "") for page in pages)
 
     OUTPUT.mkdir(exist_ok=True)
-    ziel = OUTPUT / f"{datei.stem}-DONE.md"
-    ziel.write_text(text, encoding="utf-8")
+    target = OUTPUT / f"{file.stem}-DONE.md"
+    target.write_text(text, encoding="utf-8")
 
-    print(f"Fertig: {len(seiten)} Seite(n), verwendetes Modell: {ergebnis.get('model', '?')}")
-    print(f"Gespeichert in: {ziel}\n")
+    print(f"Done: {len(pages)} page(s), model used: {result.get('model', '?')}")
+    print(f"Saved to: {target}\n")
     print(text)
 
 

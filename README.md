@@ -1,31 +1,35 @@
 # Mistral OCR
 
-Ein kleines Python-Skript, das PDFs und Bilder mit [Mistral OCR](https://docs.mistral.ai/) in Text umwandelt und als Markdown-Datei speichert. Es braucht keine Zusatzpakete, nur Python 3.9 oder neuer.
+A small Python script that converts PDFs and images to text with [Mistral OCR](https://docs.mistral.ai/) and saves the result as a Markdown file. It needs no extra packages, just Python 3.9 or newer.
 
-## Einrichten
+## Setup
 
-1. Einen API-Key auf [console.mistral.ai](https://console.mistral.ai) erstellen.
-2. Neben dem Skript eine reine Textdatei namens `.env` anlegen, mit dieser Zeile und dem eigenen Key:
+1. Create an API key at [console.mistral.ai](https://console.mistral.ai).
+2. Next to the script, create a plain text file named `.env` containing this line with your own key:
 
    ```
-   MISTRAL_API_KEY=dein-key
+   MISTRAL_API_KEY=your-key
    ```
 
-Die `.env` ist in der `.gitignore` eingetragen und darf nie veröffentlicht werden.
+The `.env` file is listed in `.gitignore` and must never be published.
 
-## Benutzen
+## Usage
 
-Die Datei in den Ordner `input` legen und das Skript mit dem Dateinamen starten:
+Put your file into the `input` folder and run the script with the file name:
 
 ```bash
-python3 ocr_mistral.py "Rechnung.pdf"
+python3 ocr_mistral.py "invoice.pdf"
 ```
 
-Das Ergebnis liegt danach in `output/Rechnung-DONE.md`. Ein vorhandenes Ergebnis mit demselben Namen wird überschrieben.
+The result is saved as `output/invoice-DONE.md`. An existing result with the same name is overwritten.
 
-## Gut zu wissen
+## Good to know
 
-- **Datenschutz:** Die Datei wird zur Verarbeitung an Mistral hochgeladen.
-- **Kosten:** Mistral rechnet pro Seite ab.
-- Mehrseitige PDFs funktionieren, die Seiten sind im Ergebnis durch `---` getrennt.
-- Gespeichert wird nur der Text, keine Bilder aus dem Dokument.
+- **Privacy:** Your file is uploaded to Mistral for processing.
+- **Cost:** Mistral charges per page.
+- Multi-page PDFs work; pages are separated by `---` in the result.
+- Only the text is saved, not the images inside the document.
+
+## License
+
+[MIT](LICENSE)

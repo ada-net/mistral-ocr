@@ -2,34 +2,35 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Zweck
+## Purpose
 
-Ein einzelnes Skript, `ocr_mistral.py`, zum Testen von Mistral OCR: Es schickt ein PDF oder Bild an die Mistral-API und speichert den erkannten Text als Markdown. Eingabedateien liegen in `input/`, Ergebnisse in `output/`. Beide Ordnerinhalte sowie `.env` und `Projektdokumentation.md` sind privat und per `.gitignore` ausgeschlossen, weil das Projekt öffentlich werden soll.
+A single script, `ocr_mistral.py`, sends a PDF or image to the Mistral OCR API and saves the recognized text as Markdown. Input files go in `input/`, results in `output/`.
 
-## Ausführen
+This repository is public. The contents of both folders, `.env` and `Projektdokumentation.md` (local notes) are private and excluded via `.gitignore`. Everything that is committed, including commit messages, is written in English.
+
+## Running
 
 ```bash
-python3 ocr_mistral.py "<datei.pdf|png|jpg>"
+python3 ocr_mistral.py "<file.pdf|png|jpg>"
 ```
 
-- Der Dateiname genügt: Das Skript sucht zuerst in `input/`, danach gilt das Argument als normaler Pfad.
+- The file name is enough: the script looks in `input/` first, then treats the argument as a regular path.
+- Quote file names, they often contain spaces.
+- There is no build, linter, test suite or package to install. The script uses only the Python standard library (HTTP via `urllib`, not `requests` or `mistralai`) and needs Python 3.9+ (`str.removeprefix`).
+- Every run uploads the file to Mistral (external service) and is a real API call. There is no test mode.
 
-- Dateinamen in Anführungszeichen setzen, sie enthalten oft Leerzeichen.
-- Es gibt keinen Build, keinen Linter, keine Tests und keine zu installierenden Pakete. Das Skript nutzt nur die Python-Standardbibliothek (HTTP über `urllib`, nicht `requests` oder `mistralai`) und braucht Python 3.9+ (`str.removeprefix`).
-- Jeder Lauf lädt die Datei zu Mistral (externer Dienst) hoch und ist ein echter API-Aufruf. Einen Testmodus gibt es nicht.
+## API key
 
-## API-Key
+`load_api_key()` looks in this order:
 
-`lade_api_key()` sucht in dieser Reihenfolge:
+1. Environment variable `MISTRAL_API_KEY`
+2. `.env` file next to the script (not in the current working directory), line `MISTRAL_API_KEY=...`
 
-1. Umgebungsvariable `MISTRAL_API_KEY`
-2. Datei `.env` neben dem Skript (nicht im aktuellen Arbeitsordner), Zeile `MISTRAL_API_KEY=...`
+It handles common pitfalls: a BOM at the start of the file, an `export ` prefix and quotes. If no key line is found, the error message helps spot a `.env` that TextEdit saved as RTF.
 
-Die Funktion fängt typische Stolperfallen ab: BOM am Dateianfang, `export `-Präfix, Anführungszeichen und eine von TextEdit versehentlich als RTF gespeicherte `.env`.
+## Behavior to know about
 
-## Ablauf und Besonderheiten
-
-- Die Datei wird als Base64-Data-URL direkt in der Anfrage an `/v1/ocr` mitgeschickt. PDFs gehen als `document_url`, alles andere als `image_url`. Der Dateityp wird nur an der Endung erkannt.
-- Das Ergebnis landet als `output/<dateiname>-DONE.md`, Seiten sind durch `---` getrennt. Eine vorhandene Ergebnisdatei wird ohne Rückfrage überschrieben, auch wenn etwa `scan.pdf` und `scan.png` denselben Namen ergeben.
-- Gespeichert wird nur der Markdown-Text der Seiten. Bilder im Dokument werden nicht angefordert, Verweise darauf im Markdown können deshalb ins Leere zeigen.
-- Das Modell ist `mistral-ocr-latest` (Konstante `MODELL`), also ein Alias, der sich ändern kann. Das tatsächlich verwendete Modell gibt das Skript am Ende aus.
+- The file is sent as a Base64 data URL inside the request to `/v1/ocr`. PDFs go as `document_url`, everything else as `image_url`. The file type is detected from the extension only.
+- The result is saved as `output/<filename>-DONE.md`, with pages separated by `---`. An existing result is overwritten without asking, also when `scan.pdf` and `scan.png` lead to the same name.
+- Only the Markdown text of the pages is saved. Images inside the document are not requested, so references to them in the Markdown may point nowhere.
+- The model is `mistral-ocr-latest` (constant `MODEL`), an alias that can change. The script prints the model actually used at the end.
