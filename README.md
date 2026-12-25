@@ -15,13 +15,19 @@ The `.env` file is listed in `.gitignore` and must never be published.
 
 ## Usage
 
-Put your file into the `input` folder and run the script with the file name:
+Put your files (PDF, PNG or JPG) into the `input` folder and run:
+
+```bash
+python3 ocr_mistral.py
+```
+
+This processes all new files one after another. The result for `invoice.pdf` is saved as `output/invoice-DONE.md`. Files that already have a result are skipped.
+
+To process a single file, add its name. An existing result is then overwritten:
 
 ```bash
 python3 ocr_mistral.py "invoice.pdf"
 ```
-
-The result is saved as `output/invoice-DONE.md`. An existing result with the same name is overwritten.
 
 ## Good to know
 
